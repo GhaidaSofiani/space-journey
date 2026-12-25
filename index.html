@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>رحلة المستكشفة: من الشمس إلى الأرض</title>
+<meta name="claude:search" content="بيئة تعلم عربية استكشافية عن الفضاء والأرض. تتبع الطالبة شعاع ضوء من الشمس إلى الأرض، ويمكنها مواصلة الابتعاد حتى نبتون، ثم تخوض ست رحلات تفاعلية ثلاثية الأبعاد: الكواكب، شكل الأرض، الطول والعرض، الليل والنهار، الفصول، سطح الأرض. فيها ألغاز وتجارب وألعاب وأسئلة واختبار قبلي وبعدي ودفتر وغرفة للمعلمة.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="open">
+<div id="split" aria-hidden="true"><i></i><i></i></div>
+<div id="behind" aria-hidden="true"><span>رحلة</span><span>المستكشفة</span></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="pins" aria-hidden="true"></div>
+<p id="passing" aria-hidden="true"></p>
+
+<main id="open">
+  <h1 class="sr">رحلة المستكشفة</h1>
+  <section class="beat" data-a="0" data-b=".12"><p class="low">غادر شعاع ضوء سطح الشمس قبل لحظة.<br><b>اسحبي لأعلى لتلحقي به.</b></p></section>
+  <section class="beat" data-a=".2" data-b=".46"><p class="big"><output id="km">٠</output><small>مليون كيلومتر من الشمس</small></p><p class="side"><output id="min">٠:٠٠</output> دقيقة بسرعة الضوء</p></section>
+  <section class="beat" data-a=".5" data-b=".64"><p class="mid">مرّ الضوء بالقمر.<br>بقي أكثر من ثانية بقليل.</p></section>
+  <section class="beat" data-a=".7" data-b=".83"><p class="mid">وصلتِ إلى الأرض.<br>لكن سجلّها ناقص: ست صفحات ضاعت منه، وكل رحلة تعيد صفحة.</p></section>
+  <section class="beat last" data-a=".9" data-b="2"><p class="by">إعداد: غيداء يحيى أحمد سفياني</p><div class="mid"><h2>فإلى أين الآن؟</h2><div class="row"><button class="go" id="onward">واصلي إلى بقية الكواكب</button><button class="go alt" id="enter">ابقي مع دروس الأرض</button></div></div></section>
+</main>
+
+<main id="trip" hidden></main>
+
+<nav id="nav" aria-label="التنقل">
+  <button id="back">السابق</button>
+  <button id="next">تجاوز</button>
+  <button id="home">البداية</button>
+  <button id="skip">تخطّي المقدمة</button>
+  <div id="trail" role="group" aria-label="مشاهد الرحلة"></div>
+  <button id="gapbtn">الناقص</button>
+  <button id="mapbtn">الخريطة</button>
+  <button id="help" aria-label="شرح المهمة"><i aria-hidden="true">؟</i><span>شرح المهمة</span></button>
+  <button id="reset" aria-label="البدء من جديد ومسح التقدم" title="البدء من جديد"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 4 13.5"/></svg></button>
+  <div id="bar" aria-hidden="true"></div>
+</nav>
+<dialog id="map" aria-label="خريطة الرحلات"></dialog>
+<dialog id="gaps" aria-label="ما لم يكتمل"></dialog>
+<dialog id="ask" class="pop" aria-labelledby="askh"></dialog>
+<p id="fail" hidden>متصفحك لا يعرض الرسوم ثلاثية الأبعاد. جرّبي متصفحًا أحدث.</p>
+<script type="module" src="app.js"></script>
+</body>
+</html>
