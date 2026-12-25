@@ -269,3 +269,5 @@ input:not([type]){width:100%;background:#0006;border:0;border-bottom:2px solid;p
 #behind .who{justify-self:start;margin:.75em 7vw 0;font-size:clamp(20px,2vw,30px);font-weight:300;line-height:1.5;letter-spacing:0;color:#f6f3ee}#behind .who b{font-weight:800}
 @media(max-width:820px){#behind{padding-top:16vh}#behind .who{font-size:max(19px,3vw);margin-top:.9em}}
 @media(min-width:821px){#behind .who{font-size:clamp(18px,1.65vw,30px);margin-top:.5em}#behind .who b{display:block}}
+.cap{bottom:9vh;inset-inline-end:max(6vw,20px);max-width:20ch;font-size:15px;line-height:1.7;opacity:.85}
+@media(max-width:820px){.low{bottom:calc(3vh + 58px)}.cap{bottom:3vh;inset-inline:max(6vw,20px);max-width:none;font-size:14px;line-height:1.6}}

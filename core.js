@@ -24,6 +24,7 @@ export const count = a => a.filter(x => x !== undefined && x !== null).length;
 export const R = { utc: 0, goal: 0, vel: 0, dragging: false, tick: () => {}, go: () => {}, mark: () => {} };
 let aim = null;
 export const aimAt = (o = {}) => { aim = { sunLon: 330, tilt: 16, star: 1, ...o }; for (const n of ['sun', 'moon', 'mercury', 'venus', 'planet', 'gen', 'earth']) aim[n] ??= { r: 0 }; };
+aimAt();
 export function flying() {
   const k = calm ? 1 : .07;
   for (const n of ['earth', 'sun', 'moon', 'mercury', 'venus', 'planet', 'gen']) for (const f in aim[n]) S[n][f] += (aim[n][f] - S[n][f]) * k;

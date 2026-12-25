@@ -1,5 +1,5 @@
 // التنقل، المشهد الافتتاحي، الخريطة، وقائمة ما لم يكتمل
-import { draw, load, size } from './space.js';
+import { draw, lighter, load, size } from './space.js';
 import { $, $$, R, S, D, T, save, fmt, clamp, calm, view, trip, flying, resetScene, count, RAD } from './core.js';
 import planets from './trips/planets.js';
 import shape from './trips/shape.js';
@@ -136,7 +136,7 @@ function openGaps() {
 const beats = $$('.beat').map(e => ({ e, a: +e.dataset.a, b: +e.dataset.b }));
 function opening() {
   pos += (progress() - pos) * (calm ? 1 : .09); const p = pos, w = view.wide;
-  S.sun = { x: key(p, w ? [[0, 0], [.2, -.42], [.5, -.72]] : [[0, 0], [.2, -.1], [.5, -.6]]), y: key(p, w ? [[0, -.86], [.2, .1], [.5, .55]] : [[0, -.2], [.2, .15], [.5, .72]]), r: key(p, w ? [[0, .96], [.12, .8], [.3, .3], [.5, .035], [.62, .02]] : [[0, .42], [.12, .4], [.3, .2], [.5, .03], [.62, .018]]), a: 1 };
+  S.sun = { x: key(p, w ? [[0, -.09], [.2, -.42], [.5, -.72]] : [[0, 0], [.2, -.1], [.5, -.6]]), y: key(p, w ? [[0, -.86], [.2, .1], [.5, .55]] : [[0, -.14], [.2, .15], [.5, .72]]), r: key(p, w ? [[0, .96], [.12, .8], [.3, .3], [.5, .035], [.62, .02]] : [[0, .39], [.12, .39], [.3, .2], [.5, .03], [.62, .018]]), a: 1 };
   S.moon = { x: key(p, w ? [[.44, 1.6], [.55, .1], [.68, -2]] : [[.44, 2.4], [.55, .2], [.68, -3]]), y: key(p, [[.44, .3], [.68, -.1]]), r: p > .44 && p < .68 ? key(p, w ? [[.44, .5], [.56, .82], [.68, 1.3]] : [[.44, .3], [.56, .46], [.68, .9]]) : 0 };
   S.earth = { x: key(p, w ? [[.6, .1], [.75, -.38], [1, -.36]] : [[.6, .2], [.75, 0]]), y: key(p, w ? [[.6, .1], [1, -.02]] : [[.6, .2], [1, .26]]), r: p > .55 ? key(p, w ? [[.55, 0], [.66, .06], [.86, .72], [1, .86]] : [[.55, 0], [.66, .05], [.86, .4], [1, .44]]) : 0 };
   // يمر الضوء بعطارد ثم الزهرة عند بُعديهما الحقيقيين على العدّاد
@@ -154,7 +154,14 @@ function fromHash() { const m = location.hash.match(/^#([a-z]+)(?:-([a-z]+))?$/)
 addEventListener('popstate', e => { pushed = !!e.state?.over; apply(e.state || fromHash()); });
 let was = innerWidth;
 addEventListener('resize', () => { const w = view.wide; size(); if (map.open) openMap(); if (mode === 'trip' && w !== view.wide && was !== innerWidth && !ALL[here.t].sheet && !ALL[here.t].hall) show(here); was = innerWidth; }); // عند تدوير الجوال يُعاد ترتيب المشهد
-function frame() { mode === 'open' ? opening() : flying(); draw(); if (!document.hidden) requestAnimationFrame(frame); else document.addEventListener('visibilitychange', () => requestAnimationFrame(frame), { once: true }); }
+let last = 0, slow = 0;
+function frame(now = 0) {
+  const gone = now - last, dt = Math.min(gone, 100); last = now;
+  if (!calm) { S.time += dt / 1000; S.drift += dt * 4.5e-6; } // دوران بطيء للسماء، والنجوم لا تومض لأننا خارج الغلاف الجوي
+  slow = gone > 30 && gone < 400 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45) { slow = 0; lighter(); }
+  S.milky += ((mode === 'open' ? .42 : .07) - S.milky) * .05;
+  mode === 'open' ? opening() : flying(); draw();
+  if (!document.hidden) requestAnimationFrame(frame); else document.addEventListener('visibilitychange', () => requestAnimationFrame(frame), { once: true }); }
 try { history.scrollRestoration = 'manual'; } catch {}
 size(); { const st = fromHash(); record('replace', st); st.v === 'trip' ? apply(st) : R.mark(); }
 try { load().catch(() => { $('#fail').hidden = false; }); frame(); } catch { $('#fail').hidden = false; }

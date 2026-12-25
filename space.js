@@ -37,17 +37,56 @@ const stars = (() => {
   const o = new T.Points(g, m); scene.add(o); return o;
 })();
 
+// درب التبانة في موقعه الحقيقي بين هذه النجوم: اتجاه النظر يُحوّل إلى إحداثيات المجرة
+const G = new T.Matrix3().set(-.0548756, -.8734371, -.4838350, .4941094, -.4448296, .7469822, -.8676661, -.1980764, .4559838);
+const galMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.BackSide, uniforms: { m: { value: null }, a: { value: 0 }, g: { value: G } },
+  vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'varying vec3 v;uniform sampler2D m;uniform mat3 g;uniform float a;void main(){vec3 d=normalize(v);vec3 q=g*vec3(d.x,-d.z,d.y);vec3 c=texture2D(m,vec2(.5-atan(q.y,q.x)/6.2831853,.5+asin(clamp(q.z,-1.,1.))/3.1415927)).rgb;gl_FragColor=vec4(c*a,0.);\n#include <colorspace_fragment>\n}',
+  blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
+const galaxy = new T.Mesh(new T.SphereGeometry(180, 48, 32), galMat); galaxy.renderOrder = -2; galaxy.visible = false; stars.add(galaxy);
+// تدور السماء حول قطب المجرة، فيبقى الشريط في المشهد. البداية: مركز المجرة خلف الشمس، كما يُرى من الأرض في ديسمبر
+const toScene = (x, y, z) => new T.Vector3(x, z, -y), pole = toScene(-.8676661, -.1980764, .4559838), core = toScene(-.0548756, -.8734371, -.4838350);
+const aimSky = (() => { const f = new T.Vector3(0, .10, -1).normalize(), up = new T.Vector3(-.62, .78, 0); up.addScaledVector(f, -up.dot(f)).normalize();
+  const A = new T.Matrix4().makeBasis(core, pole, new T.Vector3().crossVectors(core, pole)), B = new T.Matrix4().makeBasis(f, up, new T.Vector3().crossVectors(f, up));
+  return new T.Quaternion().setFromRotationMatrix(B.multiply(A.transpose())); })(), turn = new T.Quaternion();
+
 const V = 'varying vec2 u;varying vec3 n;varying vec3 p;void main(){u=uv;n=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
 const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
 const sun = { value: new T.Vector3(-1, 0, 0) };
 
-const sunMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { m: { value: blank }, a: { value: 1 } },
-  vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec2 u;uniform sampler2D m;uniform float a;void main(){vec3 c=texture2D(m,u).rgb;float d=length(u-.5)*2.;
-  float k=max(smoothstep(.858,.846,d),max(c.r,c.g));k*=smoothstep(1.,.93,d);gl_FragColor=vec4(c*a*smoothstep(1.,.93,d),k*a);
+const NOISE = 'float hh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){return ns(p)*.5+ns(p*2.1)*.25+ns(p*4.3)*.13+ns(p*9.1)*.08+ns(p*19.)*.04;}';
+// الشمس كرة تدور: صورة مرصد ناسا SDO مُسقطة على جهات الكرة، والسطح يتحرك كما يغلي، وعند الحافة هالة وألسنة لهب (شواظ)
+const EDGE = 2.3, sunMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { m: { value: blank }, a: { value: 1 }, t: { value: 40 } },
+  vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec2 p;uniform sampler2D m;uniform float a,t;${NOISE}
+  float f3(vec3 q){return ns(q)*.55+ns(q*2.3)*.29+ns(q*5.1)*.16;}
+  vec3 face(vec2 q){return texture2D(m,.5+q*.418).rgb;}
+  vec3 skin(vec3 q){vec3 w=pow(abs(q),vec3(7.));w/=w.x+w.y+w.z;vec3 e=sign(q+1e-6);return face(vec2(q.x*e.z,q.y))*w.z+face(vec2(-q.y,q.z*e.x))*w.x+face(vec2(-q.z*e.y,-q.x))*w.y;}
+  void main(){float d=length(p);vec3 c=vec3(0.);float k=0.;
+  float w=fwidth(d),disc=smoothstep(1.+w,1.-w,d);
+  if(disc>0.){float z=sqrt(max(1.-d*d,0.));vec3 n=vec3(p,z);float y=t*.022,C=cos(y),S=sin(y);
+    n=vec3(n.x,n.y*.966-n.z*.259,n.y*.259+n.z*.966);vec3 q=vec3(n.x*C-n.z*S,n.y,n.x*S+n.z*C);
+    vec3 g=vec3(ns(q*8.+t*.06),ns(q*8.+31.-t*.05),ns(q*8.+67.+t*.04))-.5;g+=(vec3(ns(q*21.+t*.12),ns(q*21.+13.),ns(q*21.+47.-t*.1))-.5)*.5;
+    float u=fract(t*.11),v=fract(u+.5);c=mix(skin(normalize(q+g*.13*(u-.5))),skin(normalize(q+g*.13*(v-.5))),abs(2.*u-1.));
+    c*=.72+.62*ns(q*17.+vec3(0.,t*.35,t*.2));float hot=smoothstep(.55,1.,c.g);c+=vec3(1.,.72,.3)*hot*(.25+.25*sin(t*1.3+q.x*9.+q.y*7.));
+    c+=vec3(1.,.20,.02)*pow(1.-z,3.)*.42;k=1.;}
+  if(d<${EDGE.toFixed(1)}&&disc<1.){float h=max(d-1.,0.);vec2 e=p/max(d,1e-4);vec3 o=vec3(0.);
+    float r=f3(vec3(e*2.6,h*1.4-t*.05));o+=vec3(1.,.07,.004)*exp(-h*8.)*(.08+.75*r*r*1.6);o+=vec3(1.,.13,.012)*exp(-h*3.)*.075*(.6+.8*r)*(1.+.16*sin(t*.55));
+    float tall=.035+.15*smoothstep(.48,.80,ns(vec3(e*3.1,t*.045+4.)));
+    if(h<tall*1.7){vec3 q=vec3(e*13.,h*9.-t*.33);q.xy+=(vec2(ns(vec3(e*6.,h*14.-t*.3)),ns(vec3(e*6.+9.,h*14.-t*.26)))-.5)*2.6;
+      float f=f3(q)+.62*(1.-h/tall)-.42;f=smoothstep(.28,.85,f);o+=mix(vec3(.9,.07,.004),vec3(1.,.36,.05),f*f)*f*.95;}
+    float an=atan(e.y,e.x);
+    for(int i=0;i<5;i++){float I=float(i),T=t/31.+I*.437,life=fract(T),id=floor(T)*5.+I;float grow=sin(3.14159*life);
+      float at=6.28318*fract(sin(id*12.9898+4.)*43758.5453),wd=.07+.09*fract(sin(id*78.233)*9631.7),tp=(.13+.20*fract(sin(id*39.42)*5123.3))*smoothstep(0.,.55,life);
+      float s=mod(an-at+3.14159,6.28318)-3.14159;if(abs(s)<wd*2.&&h<tp*1.7){
+        float b=ns(vec3(s*26.,h*24.-t*.4,id)),b2=ns(vec3(s*70.+b*3.,h*60.-t*.9,id+7.));
+        float ro=length(vec2(s/wd+(b-.5)*.5,h/tp+(b-.5)*.25));float th=exp(-pow((ro-.86)*5.2,2.))+.45*exp(-pow((ro-.55)*6.,2.));
+        th*=(.35+1.1*b2)*grow;o+=mix(vec3(.9,.08,.005),vec3(1.,.42,.08),clamp(th,0.,1.))*th*1.05;}}
+    o*=smoothstep(${EDGE.toFixed(1)},1.5,d);c=mix(o,c,disc);k=mix(min(o.r*.7,1.),1.,disc);}
+  gl_FragColor=vec4(min(c,vec3(1.))*a,k*a);
   #include <colorspace_fragment>
   }`, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
-const sunDisc = new T.Mesh(new T.PlaneGeometry(2.353, 2.353), sunMat); // نصف قطر القرص = 1
+const sunDisc = new T.Mesh(new T.PlaneGeometry(EDGE * 2, EDGE * 2), sunMat); // نصف قطر القرص = 1
 scene.add(sunDisc);
 
 const moonMat = new T.ShaderMaterial({ uniforms: { m: { value: blank }, s: sun, e: { value: new T.Vector3(0, 0, 0) }, k: { value: 1.25 } }, vertexShader: V, // e: ظل الأرض (س، ص، نصف قطره) لمشهد الخسوف
@@ -109,7 +148,6 @@ ball.add(net);
 const axis = lines([k => [0, k * 3.2 - 1.6, 0]], 0xffffff, 1); globe.add(axis);
 const path = lines([k => [Math.cos(k * 6.2832), 0, Math.sin(k * 6.2832)]], 0xffffff, .45); scene.add(path);
 
-const NOISE = 'float hh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){return ns(p)*.5+ns(p*2.1)*.25+ns(p*4.3)*.13+ns(p*9.1)*.08+ns(p*19.)*.04;}';
 // كوكب الطالبة: w نسبة الماء، c الحرارة من ٠ (متجمد) إلى ١ (ملتهب)
 const genMat = new T.ShaderMaterial({ uniforms: { s: sun, w: { value: .5 }, c: { value: .5 }, eye: { value: cam.position } },
   vertexShader: V.replace('u=uv;', 'u=uv;o=position;').replace('varying vec3 p;', 'varying vec3 p;varying vec3 o;'),
@@ -153,7 +191,7 @@ const rise = new T.Mesh(new T.PlaneGeometry(2, 2), riseMat); rise.frustumCulled 
 
 // الحالة التي يرسمها المشهد: x و y بنسبة من نصف الشاشة، r بنسبة من نصف ارتفاعها
 const spot = () => ({ x: 0, y: 0, r: 0 });
-export const S = { sun: { ...spot(), a: 1 }, moon: spot(), mercury: spot(), venus: spot(), planet: spot(), gen: spot(), earth: spot(), sunLon: 203, utc: 9, tilt: 16, star: 1, sky: 0 };
+export const S = { sun: { ...spot(), a: 1 }, moon: spot(), mercury: spot(), venus: spot(), planet: spot(), gen: spot(), earth: spot(), sunLon: 203, utc: 9, tilt: 16, star: 1, sky: 0, drift: 0, time: 40, milky: .42 };
 // أوضاع خاصة ببعض المشاهد، تُمسح عند كل انتقال
 export const X = { spin: null, net: false, orbit: null, rise: null, bodySpin: 0, water: .5, heat: .5, lean: 0, shade: null, moonLit: 1.25 };
 const fresh = { ...X }; export const clearModes = () => Object.assign(X, fresh);
@@ -179,7 +217,8 @@ export function draw() {
   }
   airMat.uniforms.c.value.copy(globe.position); airMat.uniforms.r.value = globe.scale.x;
   rise.visible = !!X.rise; if (X.rise) { const u = riseMat.uniforms; u.h.value = X.rise.km / 6371; u.look.value = X.rise.look; u.asp.value = view.asp; u.off.value.set(X.rise.x, X.rise.y); u.t.value = X.rise.t; }
-  stars.material.uniforms.a.value = S.star; stars.rotation.set(.3, 1.2 + S.sky, .1);
+  stars.material.uniforms.a.value = S.star; stars.quaternion.copy(aimSky).multiply(turn.setFromAxisAngle(pole, S.sky + S.drift));
+  galaxy.visible = !!galMat.uniforms.m.value && S.star * S.milky > .01; galMat.uniforms.a.value = S.star * S.milky; sunMat.uniforms.t.value = S.time;
   gl.render(scene, cam);
 }
 const q = new T.Vector3(), nrm = new T.Vector3();
@@ -191,6 +230,8 @@ export function project(lon, lat) { // موقع المدينة على الشاش
   q.project(cam);
   return { x: (q.x + 1) / 2 * view.w, y: (1 - q.y) / 2 * view.h, on: facing > .12 };
 }
+let ratio = Math.min(devicePixelRatio, 2);
+export function lighter() { if (ratio <= 1) return; ratio = Math.max(1, ratio * .75); gl.setPixelRatio(ratio); stars.material.uniforms.px.value = ratio; size(); } // للأجهزة البطيئة
 export function size() {
   view.w = innerWidth; view.h = innerHeight; view.asp = view.w / view.h; view.wide = view.w > 820;
   gl.setSize(view.w, view.h, false); cam.aspect = view.asp; cam.updateProjectionMatrix();
@@ -198,6 +239,7 @@ export function size() {
 export async function load() {
   size();
   sunMat.uniforms.m.value = await tex('sun.jpg');
+  tex('galaxy.jpg').then(t => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.needsUpdate = true; galMat.uniforms.m.value = t; }).catch(() => {});
   const rest = Promise.all([tex('earth-day.jpg'), tex('earth-night.jpg'), tex('earth-relief.jpg', false), tex('moon.jpg'), lazy('mercury.jpg'), lazy('venus.jpg')]).then(([a, b, c, d, e, f]) => {
     mercury.material.uniforms.m.value = e; venus.material.uniforms.m.value = f;
     earthMat.uniforms.day.value = a; earthMat.uniforms.night.value = b; earthMat.uniforms.rel.value = c; moonMat.uniforms.m.value = d;

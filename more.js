@@ -106,6 +106,7 @@ function order(r = 0, slips = 0) {
 /* المصادر والمراجع بنظام APA */
 const wiki = f => `https://commons.wikimedia.org/wiki/File:${f}`;
 const IMAGES = [
+  ['ESO/S. Brunier', '٢٠٠٩', 'بانوراما درب التبانة', 'https://www.eso.org/public/images/eso0932a/', 'CC BY 4.0'],
   ['NASA/SDO', '٢٠١٠', 'الشمس بالأشعة فوق البنفسجية', wiki('The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg'), 'ملكية عامة'],
   ['NASA/Johns Hopkins APL/Carnegie Institution', '', 'عطارد بألوان معززة', wiki('Mercury_in_color_-_Prockter07-edit1.jpg'), 'ملكية عامة'],
   ['NASA/JPL-Caltech', '', 'الزهرة من مارينر ١٠', wiki('Venus_from_Mariner_10.jpg'), 'ملكية عامة'],
@@ -136,8 +137,8 @@ export const sources = {
     aimAt({ star: 0 });
     trip.innerHTML = `<article class="sheet refs"><h2>المصادر والمراجع</h2><p class="by">إعداد: <b>غيداء يحيى أحمد سفياني</b></p><p>التوثيق بنظام APA، الإصدار السابع. «د.ت.» تعني دون تاريخ معلن.</p>
       <section><h3>الكتاب المدرسي</h3><ul><li>المركز الوطني للمناهج. (١٤٤٨هـ/٢٠٢٦م). <cite>الدراسات الاجتماعية: الصف الأول المتوسط</cite>. وزارة التعليم، المملكة العربية السعودية. وحدة «الكون والأرض»، ص ١٠–٤٣.</li></ul><p>أُعيدت صياغة محتوى الوحدة في الموقع، وما يزيد على الكتاب معلَّم بأنه إثراء.</p></section>
-      <section><h3>الصور</h3><ul>${sorted(IMAGES).map(([a, y, t, u, l]) => ref(a, y, t, 'صورة', 'ويكيميديا كومنز', u, l)).join('')}</ul><p>صُغّرت الصور وقُصّ بعضها لتناسب العرض.</p></section>
-      <section><h3>الخرائط والبيانات</h3><ul>${ref('Solar System Scope', '', 'Solar textures', 'خرائط أسطح الكواكب والقمر ودرب التبانة', '', 'https://www.solarsystemscope.com/textures/', 'CC BY 4.0')}${ref('Natural Earth', '', '1:110m physical vectors', 'حدود اليابسة', '', 'https://www.naturalearthdata.com/downloads/110m-physical-vectors/', 'ملكية عامة')}${ref('Frohn, O.', '', 'd3-celestial', 'مواقع النجوم ولمعانها', 'GitHub', 'https://github.com/ofrohn/d3-celestial', 'BSD-3-Clause')}</ul></section>
+      <section><h3>الصور</h3><ul>${sorted(IMAGES).map(([a, y, t, u, l]) => ref(a, y, t, 'صورة', u.includes('eso.org') ? 'المرصد الأوروبي الجنوبي' : 'ويكيميديا كومنز', u, l)).join('')}</ul><p>صُغّرت الصور وقُصّ بعضها لتناسب العرض. شمس المقدمة صورة حقيقية من مرصد ناسا، والحركة والتوهج وألسنة اللهب محاكاة أضفناها إليها.</p></section>
+      <section><h3>الخرائط والبيانات</h3><ul>${ref('Solar System Scope', '', 'Solar textures', 'خرائط أسطح الكواكب والقمر', '', 'https://www.solarsystemscope.com/textures/', 'CC BY 4.0')}${ref('Natural Earth', '', '1:110m physical vectors', 'حدود اليابسة', '', 'https://www.naturalearthdata.com/downloads/110m-physical-vectors/', 'ملكية عامة')}${ref('Frohn, O.', '', 'd3-celestial', 'مواقع النجوم ولمعانها', 'GitHub', 'https://github.com/ofrohn/d3-celestial', 'BSD-3-Clause')}</ul></section>
       <section><h3>الفيديوهات</h3><ul>${sorted(V.map(v => [v[4], v])).map(([c, v]) => ref(c, day(v[3]), v[6], 'فيديو', 'يوتيوب', watch(v[1]))).join('')}</ul><p>تُعرض من يوتيوب مباشرة، وحقوقها لأصحابها.</p></section>
       <section><h3>الألعاب</h3><ul>${sorted(W.map(w => [w[5], w])).map(([c, w]) => ref(c, '', w[4], 'لعبة تفاعلية', 'Wordwall', `https://wordwall.net/ar/resource/${w[1]}`)).join('')}${NASA.map(([u, , t]) => ref('NASA Space Place', '', t, 'لعبة تفاعلية', '', `https://spaceplace.nasa.gov/${u}/`)).join('')}</ul><p>أصحاب ألعاب Wordwall مذكورون بأسماء حساباتهم كما تظهر في الموقع.</p></section>
       <section><h3>الأدوات والخط</h3><ul>${ref('three.js authors', '٢٠٢٤', 'three.js (r170)', 'مكتبة برمجية', '', 'https://threejs.org/', 'MIT')}${ref('Google Fonts', '', 'Alexandria', 'خط', '', 'https://fonts.google.com/specimen/Alexandria', 'SIL OFL 1.1')}</ul></section></article>`;
